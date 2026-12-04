@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="pageTitle">CINEMA+</title>
+<meta name="description" id="pageDesc" content="Online movie and video streaming platform.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090b10;color:#fff;font-family:Arial,sans-serif}
+header{background:#11151e;padding:17px 5%;display:flex;align-items:center;
+justify-content:space-between;gap:15px;flex-wrap:wrap}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:25px;font-weight:900;color:#e50914}
+nav a{color:#ddd;text-decoration:none;margin:0 9px}
+.search{padding:11px;border-radius:7px;border:1px solid #333;
+background:#202530;color:white;width:200px}
+.lang-select{width:auto;min-width:125px;margin:0;padding:10px;background:#202530}
+.container{padding:20px 5%}
+.hero{padding:50px 30px;border-radius:12px;
+background:linear-gradient(90deg,#171c29,#303344);
+margin:20px 0}
+.hero h1{font-size:34px;margin:0 0 10px}
+.hero p{color:#ccc;max-width:550px}
+button{border:0;padding:11px 17px;border-radius:6px;
+background:#e50914;color:white;cursor:pointer;font-weight:bold}
+button:hover{background:#b80710}
+button.btn-secondary{background:#2a3142}
+button.btn-secondary:hover{background:#3a435a}
+button.btn-danger{background:#8b131a;padding:7px 12px;font-size:12px}
+button.btn-danger:hover{background:#b80710}
+select,input,textarea{padding:11px;border-radius:6px;
+border:1px solid #333;background:#171c25;color:white;width:100%;
+margin:6px 0}
+.field-label{display:block;font-size:13px;color:#b8c0d4;margin-top:8px}
+.poster-preview-wrap{margin:8px 0 12px}
+.poster-preview{display:none;width:110px;aspect-ratio:2/3;object-fit:cover;
+border-radius:6px;border:1px solid #333;background:#10141d}
+.section-title{font-size:21px;margin:28px 0 15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));
+gap:17px}
+.movie{background:#151923;border-radius:9px;overflow:hidden;
+cursor:pointer;transition:.2s}
+.movie:hover{transform:translateY(-5px)}
+.movie img{width:100%;aspect-ratio:2/3;object-fit:cover;background:#252a34}
+.movie-info{padding:11px}
+.movie-info h3{font-size:14px;margin:0 0 7px}
+.movie-info small{color:#aaa}
+#player{display:none;position:fixed;inset:0;background:#000e;
+z-index:20;align-items:center;justify-content:center;padding:15px;overflow-y:auto}
+.player-box{background:#151923;width:100%;max-width:850px;max-height:94vh;
+overflow-y:auto;padding:15px;border-radius:10px}
+video{width:100%;max-height:68vh;background:black;border-radius:6px}
+.close{float:right;margin-bottom:12px}
+#admin{display:none;background:#151923;padding:20px;
+border-radius:10px;margin:20px 0}
+.admin-movie-list{margin-top:20px;border-top:1px solid #262d3d;padding-top:15px}
+.admin-movie-item{display:flex;align-items:center;justify-content:space-between;
+gap:12px;background:#10141d;padding:10px 14px;border-radius:8px;margin-bottom:10px}
+.admin-movie-meta{display:flex;flex-direction:column;gap:3px}
+.admin-movie-meta strong{font-size:14px}
+.admin-movie-meta small{color:#9aa3b8;font-size:12px}
+footer{text-align:center;padding:35px;color:#888;background:#11151e;margin-top:35px}
+.stats-wrap{margin-top:14px;display:flex;justify-content:center}
+@media(max-width:600px){
+.hero h1{font-size:25px}
+.search,.lang-select{width:100%}
+.header-right{width:100%}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.admin-movie-item{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">CINEMA+</div>
+ <nav>
+  <a href="#" data-i18n="navHome">Home</a>
+  <a href="#movies" data-i18n="navMovies">Movies</a>
+ </nav>
+ <div class="header-right">
+  <input id="search" class="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search movies...">
+  <select id="langSelect" class="lang-select" aria-label="Language">
+   <option value="en">🇺🇸 English</option>
+   <option value="id">🇮🇩 Indonesia</option>
+   <option value="ms">🇲🇾 Melayu</option>
+   <option value="ja">🇯🇵 日本語</option>
+   <option value="ko">🇰🇷 한국어</option>
+   <option value="es">🇪🇸 Español</option>
+   <option value="fr">🇫🇷 Français</option>
+   <option value="ar">🇸🇦 العربية</option>
+  </select>
+ </div>
+</header>
+
+<main class="container">
+
+<section class="hero">
+ <h1 data-i18n="heroTitle">Stream Your Favorite Movies</h1>
+ <p data-i18n="heroDesc">Enjoy curated movies and videos with a smooth viewing experience across devices.</p>
+ <button data-i18n="exploreBtn" onclick="document.getElementById('movies').scrollIntoView()">
+  Explore Movies
+ </button>
+</section>
+
+<h2 class="section-title" data-i18n="featuredTitle">Featured Movies</h2>
+<div class="grid" id="featured"></div>
+
+<section id="movies">
+ <h2 class="section-title" data-i18n="allMoviesTitle">All Movies</h2>
+ <div class="grid" id="movieList"></div>
+ <p id="status" data-i18n="loadingMovies">Loading movies...</p>
+</section>
+
+<!-- PANEL ADMIN -->
+<section id="admin">
+ <h2 data-i18n="adminTitle">Administrator Panel</h2>
+ <div id="loginForm">
+  <h3 data-i18n="adminLoginTitle">Admin Login</h3>
+  <input id="email" type="email" data-i18n-placeholder="emailPlaceholder" placeholder="Admin email">
+  <input id="password" type="password" data-i18n-placeholder="passwordPlaceholder" placeholder="Password">
+  <button data-i18n="loginBtn" onclick="loginAdmin()">Login</button>
+ </div>
+
+ <div id="addForm" style="display:none">
+  <h3 data-i18n="addMovieTitle">Add New Movie</h3>
+  <input id="title" data-i18n-placeholder="titlePlaceholder" placeholder="Movie title">
+  <textarea id="description" data-i18n-placeholder="descPlaceholder" placeholder="Movie description"></textarea>
+  <input id="year" type="number" data-i18n-placeholder="yearPlaceholder" placeholder="Year">
+  <label class="field-label" for="posterFile" data-i18n="posterFileLabel">Upload Poster Image (from device)</label>
+  <input id="posterFile" type="file" accept="image/*">
+  <div class="poster-preview-wrap">
+   <img id="posterPreview" class="poster-preview" alt="Poster preview">
+  </div>
+  <input id="videoUrl" data-i18n-placeholder="videoPlaceholder" placeholder="MP4 video URL (https://...)">
+  <label><input id="featuredCheck" type="checkbox" style="width:auto">
+   <span data-i18n="featuredLabel">Featured movie</span></label>
+  <br><br>
+  <button id="saveBtn" data-i18n="saveBtn" onclick="addMovie()">Save Movie</button>
+  <button class="btn-secondary" data-i18n="logoutBtn" onclick="logoutAdmin()">Logout</button>
+
+  <div class="admin-movie-list">
+   <h3 data-i18n="manageMoviesTitle">Manage Videos / Movies</h3>
+   <div id="adminMovieList"></div>
+  </div>
+ </div>
+ <p id="adminStatus"></p>
+</section>
+
+</main>
+
+<footer>
+ <h2>CINEMA+</h2>
+ <p data-i18n="footerDesc">Online movie and video streaming platform.</p>
+ <small data-i18n="copyright">© 2026 CINEMA+. All Rights Reserved.</small>
+
+ <div class="stats-wrap">
+  <!-- Histats.com  (div with counter) --><div id="histats_counter"></div>
+  <!-- Histats.com  START  (aync)-->
+  <script type="text/javascript">var _Hasync= _Hasync|| [];
+  _Hasync.push(['Histats.start', '1,4626895,4,6,200,40,00010001']);
+  _Hasync.push(['Histats.fasi', '1']);
+  _Hasync.push(['Histats.track_hits', '']);
+  (function() {
+  var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
+  hs.src = ('//s10.histats.com/js15_as.js');
+  (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
+  })();</script>
+  <noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?4626895&101" alt="free counter with statistics" border="0"></a></noscript>
+  <!-- Histats.com  END  -->
+ </div>
+</footer>
+
+<!-- VIDEO PLAYER -->
+<div id="player">
+ <div class="player-box">
+  <button class="close" data-i18n="closeBtn" onclick="closePlayer()">Close ✕</button>
+  <h3 id="playerTitle">Playing Video</h3>
+  <video id="video" controls playsinline preload="metadata">
+   Your browser does not support the video player.
+  </video>
+  <p id="playerDescription"></p>
+ </div>
+</div>
+
+<button id="adminToggle" style="position:fixed;bottom:15px;right:15px;
+z-index:10;border-radius:50%;width:45px;height:45px;padding:0"
+onclick="toggleAdmin()">⚙</button>
+
+<script type="module">
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+ getFirestore, collection, getDocs, addDoc, deleteDoc, doc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+import {
+ getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+/* GANTI DENGAN KONFIGURASI FIREBASE MILIKMU */
+const firebaseConfig = {
+ apiKey: "AIzaSyCRLsUubgVtORoxtRXkHvftOLUAjrYfykA",
+ authDomain: "videos-8c271.firebaseapp.com",
+ projectId: "videos-8c271",
+ storageBucket: "videos-8c271.firebasestorage.app",
+ messagingSenderId: "114410080943",
+ appId: "1:114410080943:web:4ebc7c87612a1bae4c625a"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+const DEFAULT_LANG = "en";
+const MAX_POSTER_SOURCE_BYTES = 5 * 1024 * 1024;
+const POP_AD_SRC = "//on.chiamgorrel.com/rmnDNStibU04/136992";
+const POP_COOLDOWN_MS = 60 * 1000;
+
+const translations = {
+ en: {
+  pageTitle: "CINEMA+ - Movie Streaming",
+  pageDesc: "Online movie and video streaming platform.",
+  navHome: "Home",
+  navMovies: "Movies",
+  searchPlaceholder: "Search movies...",
+  heroTitle: "Stream Your Favorite Movies",
+  heroDesc: "Enjoy curated movies and videos with a smooth viewing experience across devices.",
+  exploreBtn: "Explore Movies",
+  featuredTitle: "Featured Movies",
+  allMoviesTitle: "All Movies",
+  loadingMovies: "Loading movies...",
+  moviesFound: count => `${count} movies found`,
+  noMovies: "No movies available yet.",
+  loadError: msg => `Failed to load movies: ${msg}`,
+  untitled: "Untitled",
+  featuredBadge: "★ Featured",
+  deleteBtn: "Delete",
+  deletingBtn: "Deleting...",
+  confirmDelete: name => `Are you sure you want to delete ${name}?`,
+  thisVideo: "this video",
+  deletedStatus: name => `Movie ${name} has been deleted.`,
+  deleteError: msg => `Failed to delete movie: ${msg}`,
+  adminTitle: "Administrator Panel",
+  adminLoginTitle: "Admin Login",
+  emailPlaceholder: "Admin email",
+  passwordPlaceholder: "Password",
+  loginBtn: "Login",
+  loginSuccess: "Login successful",
+  loginFail: msg => `Login failed: ${msg}`,
+  logoutSuccess: "Logged out",
+  addMovieTitle: "Add New Movie",
+  titlePlaceholder: "Movie title",
+  descPlaceholder: "Movie description",
+  yearPlaceholder: "Year",
+  posterFileLabel: "Upload Poster Image (from device)",
+  invalidImageType: "Please select a valid image file",
+  imageTooLarge: "Image file must be 5 MB or smaller",
+  imageProcessError: "Failed to process the selected image",
+  videoPlaceholder: "MP4 video URL (https://...)",
+  featuredLabel: "Featured movie",
+  saveBtn: "Save Movie",
+  savingBtn: "Saving...",
+  logoutBtn: "Logout",
+  manageMoviesTitle: "Manage Videos / Movies",
+  emptyAdminMovies: "No movies saved yet.",
+  requiredFields: "Title, poster image, and video URL are required",
+  invalidHttps: "Please use a valid HTTPS video URL",
+  addedAlert: "Movie added successfully!",
+  addedStatus: title => `Movie "${title}" has been added.`,
+  saveError: msg => `Failed to save: ${msg}`,
+  footerDesc: "Online movie and video streaming platform.",
+  copyright: "© 2026 CINEMA+. All Rights Reserved.",
+  closeBtn: "Close ✕",
+  playingDefault: "Playing Video"
+ },
+ id: {
+  pageTitle: "CINEMA+ - Streaming Film",
+  pageDesc: "Platform streaming film dan video online.",
+  navHome: "Beranda",
+  navMovies: "Film",
+  searchPlaceholder: "Cari film...",
+  heroTitle: "Streaming Film Favoritmu",
+  heroDesc: "Nikmati koleksi film dan video pilihan dengan pengalaman menonton yang nyaman di berbagai perangkat.",
+  exploreBtn: "Jelajahi Film",
+  featuredTitle: "Film Unggulan",
+  allMoviesTitle: "Semua Film",
+  loadingMovies: "Memuat film...",
+  moviesFound: count => `${count} film ditemukan`,
+  noMovies: "Belum ada film yang tersedia.",
+  loadError: msg => `Gagal memuat film: ${msg}`,
+  untitled: "Tanpa Judul",
+  featuredBadge: "★ Unggulan",
+  deleteBtn: "Hapus",
+  deletingBtn: "Menghapus...",
+  confirmDelete: name => `Yakin ingin menghapus ${name}?`,
+  thisVideo: "video ini",
+  deletedStatus: name => `Film ${name} berhasil dihapus.`,
+  deleteError: msg => `Gagal menghapus film: ${msg}`,
+  adminTitle: "Panel Administrator",
+  adminLoginTitle: "Login Admin",
+  emailPlaceholder: "Email admin",
+  passwordPlaceholder: "Password",
+  loginBtn: "Login",
+  loginSuccess: "Login berhasil",
+  loginFail: msg => `Login gagal: ${msg}`,
+  logoutSuccess: "Berhasil logout",
+  addMovieTitle: "Tambah Film Baru",
+  titlePlaceholder: "Judul film",
+  descPlaceholder: "Deskripsi film",
+  yearPlaceholder: "Tahun",
+  posterFileLabel: "Upload Gambar Poster (dari perangkat)",
+  invalidImageType: "Pilih file gambar yang valid",
+  imageTooLarge: "Ukuran file gambar maksimal 5 MB",
+  imageProcessError: "Gagal memproses gambar yang dipilih",
+  videoPlaceholder: "URL video MP4 (https://...)",
+  featuredLabel: "Film unggulan",
+  saveBtn: "Simpan Film",
+  savingBtn: "Menyimpan...",
+  logoutBtn: "Logout",
+  manageMoviesTitle: "Kelola Daftar Video / Film",
+  emptyAdminMovies: "Belum ada film tersimpan.",
+  requiredFields: "Judul, gambar poster, dan URL video wajib diisi",
+  invalidHttps: "Gunakan URL video HTTPS yang valid",
+  addedAlert: "Film berhasil ditambahkan!",
+  addedStatus: title => `Film "${title}" berhasil ditambahkan.`,
+  saveError: msg => `Gagal menyimpan: ${msg}`,
+  footerDesc: "Platform streaming film dan video online.",
+  copyright: "© 2026 CINEMA+. All Rights Reserved.",
+  closeBtn: "Tutup ✕",
+  playingDefault: "Memutar Video"
+ },
+ ms: {
+  pageTitle: "CINEMA+ - Penstriman Filem",
+  pageDesc: "Platform penstriman filem dan video dalam talian.",
+  navHome: "Utama",
+  navMovies: "Filem",
+  searchPlaceholder: "Cari filem...",
+  heroTitle: "Strim Filem Kegemaran Anda",
+  heroDesc: "Nikmati koleksi filem dan video pilihan dengan pengalaman tontonan yang selesa.",
+  exploreBtn: "Terokai Filem",
+  featuredTitle: "Filem Pilihan",
+  allMoviesTitle: "Semua Filem",
+  loadingMovies: "Memuatkan filem...",
+  moviesFound: count => `${count} filem ditemui`,
+  noMovies: "Tiada filem tersedia buat masa ini.",
+  loadError: msg => `Gagal memuatkan filem: ${msg}`,
+  untitled: "Tiada Tajuk",
+  featuredBadge: "★ Pilihan",
+  deleteBtn: "Padam",
+  deletingBtn: "Memadam...",
+  confirmDelete: name => `Adakah anda pasti ingin memadam ${name}?`,
+  thisVideo: "video ini",
+  deletedStatus: name => `Filem ${name} berjaya dipadam.`,
+  deleteError: msg => `Gagal memadam filem: ${msg}`,
+  adminTitle: "Panel Pentadbir",
+  adminLoginTitle: "Log Masuk Admin",
+  emailPlaceholder: "Emel admin",
+  passwordPlaceholder: "Kata laluan",
+  loginBtn: "Log Masuk",
+  loginSuccess: "Berjaya log masuk",
+  loginFail: msg => `Log masuk gagal: ${msg}`,
+  logoutSuccess: "Berjaya log keluar",
+  addMovieTitle: "Tambah Filem Baharu",
+  titlePlaceholder: "Tajuk filem",
+  descPlaceholder: "Penerangan filem",
+  yearPlaceholder: "Tahun",
+  posterFileLabel: "Muat Naik Gambar Poster (dari peranti)",
+  invalidImageType: "Sila pilih fail gambar yang sah",
+  imageTooLarge: "Saiz fail gambar maksimum 5 MB",
+  imageProcessError: "Gagal memproses gambar yang dipilih",
+  videoPlaceholder: "URL video MP4 (https://...)",
+  featuredLabel: "Filem pilihan",
+  saveBtn: "Simpan Filem",
+  savingBtn: "Menyimpan...",
+  logoutBtn: "Log Keluar",
+  manageMoviesTitle: "Urus Senarai Video / Filem",
+  emptyAdminMovies: "Tiada filem disimpan.",
+  requiredFields: "Tajuk, gambar poster, dan URL video wajib diisi",
+  invalidHttps: "Sila gunakan URL video HTTPS yang sah",
+  addedAlert: "Filem berjaya ditambah!",
+  addedStatus: title => `Filem "${title}" berjaya ditambah.`,
+  saveError: msg => `Gagal menyimpan: ${msg}`,
+  footerDesc: "Platform penstriman filem dan video dalam talian.",
+  copyright: "© 2026 CINEMA+. Hak Cipta Terpelihara.",
+  closeBtn: "Tutup ✕",
+  playingDefault: "Memainkan Video"
+ },
+ ja: {
+  pageTitle: "CINEMA+ - 映画ストリーミング",
+  pageDesc: "オンライン映画・動画ストリーミングプラットフォーム。",
+  navHome: "ホーム",
+  navMovies: "映画",
+  searchPlaceholder: "映画を検索...",
+  heroTitle: "お気に入りの映画をストリーミング",
+  heroDesc: "さまざまなデバイスで快適な映画・動画視聴をお楽しみください。",
+  exploreBtn: "映画を探す",
+  featuredTitle: "注目の映画",
+  allMoviesTitle: "すべての映画",
+  loadingMovies: "映画を読み込み中...",
+  moviesFound: count => `${count}件の映画が見つかりました`,
+  noMovies: "利用可能な映画はまだありません。",
+  loadError: msg => `映画の読み込みに失敗しました: ${msg}`,
+  untitled: "無題",
+  featuredBadge: "★ 注目",
+  deleteBtn: "削除",
+  deletingBtn: "削除中...",
+  confirmDelete: name => `${name}を削除してもよろしいですか？`,
+  thisVideo: "この動画",
+  deletedStatus: name => `${name}を削除しました。`,
+  deleteError: msg => `削除に失敗しました: ${msg}`,
+  adminTitle: "管理者パネル",
+  adminLoginTitle: "管理者ログイン",
+  emailPlaceholder: "管理者メール",
+  passwordPlaceholder: "パスワード",
+  loginBtn: "ログイン",
+  loginSuccess: "ログイン成功",
+  loginFail: msg => `ログイン失敗: ${msg}`,
+  logoutSuccess: "ログアウトしました",
+  addMovieTitle: "新しい映画を追加",
+  titlePlaceholder: "映画タイトル",
+  descPlaceholder: "映画の説明",
+  yearPlaceholder: "公開年",
+  posterFileLabel: "ポスター画像をアップロード（端末から）",
+  invalidImageType: "有効な画像ファイルを選択してください",
+  imageTooLarge: "画像ファイルは5 MB以下にしてください",
+  imageProcessError: "選択した画像の処理に失敗しました",
+  videoPlaceholder: "MP4動画URL (https://...)",
+  featuredLabel: "注目の映画",
+  saveBtn: "映画を保存",
+  savingBtn: "保存中...",
+  logoutBtn: "ログアウト",
+  manageMoviesTitle: "動画・映画リスト管理",
+  emptyAdminMovies: "保存された映画はありません。",
+  requiredFields: "タイトル、ポスター画像、動画URLは必須です",
+  invalidHttps: "有効なHTTPS動画URLを入力してください",
+  addedAlert: "映画を追加しました！",
+  addedStatus: title => `「${title}」を追加しました。`,
+  saveError: msg => `保存に失敗しました: ${msg}`,
+  footerDesc: "オンライン映画・動画ストリーミングプラットフォーム。",
+  copyright: "© 2026 CINEMA+. All Rights Reserved.",
+  closeBtn: "閉じる ✕",
+  playingDefault: "動画を再生中"
+ },
+ ko: {
+  pageTitle: "CINEMA+ - 영화 스트리밍",
+  pageDesc: "온라인 영화 및 동영상 스트리밍 플랫폼입니다.",
+  navHome: "홈",
+  navMovies: "영화",
+  searchPlaceholder: "영화 검색...",
+  heroTitle: "좋아하는 영화를 스트리밍하세요",
+  heroDesc: "다양한 기기에서 엄선된 영화와 영상을 편리하게 시청하세요.",
+  exploreBtn: "영화 둘러보기",
+  featuredTitle: "추천 영화",
+  allMoviesTitle: "모든 영화",
+  loadingMovies: "영화 불러오는 중...",
+  moviesFound: count => `${count}편의 영화를 찾았습니다`,
+  noMovies: "등록된 영화가 없습니다.",
+  loadError: msg => `영화를 불러오지 못했습니다: ${msg}`,
+  untitled: "제목 없음",
+  featuredBadge: "★ 추천",
+  deleteBtn: "삭제",
+  deletingBtn: "삭제 중...",
+  confirmDelete: name => `${name}을(를) 삭제하시겠습니까?`,
+  thisVideo: "이 영상",
+  deletedStatus: name => `${name} 영화가 삭제되었습니다.`,
+  deleteError: msg => `삭제 실패: ${msg}`,
+  adminTitle: "관리자 패널",
+  adminLoginTitle: "관리자 로그인",
+  emailPlaceholder: "관리자 이메일",
+  passwordPlaceholder: "비밀번호",
+  loginBtn: "로그인",
+  loginSuccess: "로그인 성공",
+  loginFail: msg => `로그인 실패: ${msg}`,
+  logoutSuccess: "로그아웃되었습니다",
+  addMovieTitle: "새 영화 추가",
+  titlePlaceholder: "영화 제목",
+  descPlaceholder: "영화 설명",
+  yearPlaceholder: "연도",
+  posterFileLabel: "포스터 이미지 업로드 (기기에서 선택)",
+  invalidImageType: "올바른 이미지 파일을 선택하세요",
+  imageTooLarge: "이미지 파일은 5 MB 이하여야 합니다",
+  imageProcessError: "선택한 이미지를 처리하지 못했습니다",
+  videoPlaceholder: "MP4 영상 URL (https://...)",
+  featuredLabel: "추천 영화",
+  saveBtn: "영화 저장",
+  savingBtn: "저장 중...",
+  logoutBtn: "로그아웃",
+  manageMoviesTitle: "영상 / 영화 목록 관리",
+  emptyAdminMovies: "저장된 영화가 없습니다.",
+  requiredFields: "제목, 포스터 이미지, 영상 URL은 필수입니다",
+  invalidHttps: "올바른 HTTPS 영상 URL을 입력하세요",
+  addedAlert: "영화가 추가되었습니다!",
+  addedStatus: title => `"${title}" 영화가 추가되었습니다.`,
+  saveError: msg => `저장 실패: ${msg}`,
+  footerDesc: "온라인 영화 및 동영상 스트리밍 플랫폼입니다.",
+  copyright: "© 2026 CINEMA+. All Rights Reserved.",
+  closeBtn: "닫기 ✕",
+  playingDefault: "영상 재생 중"
+ },
+ es: {
+  pageTitle: "CINEMA+ - Streaming de Películas",
+  pageDesc: "Plataforma de streaming de películas y videos en línea.",
+  navHome: "Inicio",
+  navMovies: "Películas",
+  searchPlaceholder: "Buscar películas...",
+  heroTitle: "Mira Tus Películas Favoritas",
+  heroDesc: "Disfruta de películas y videos seleccionados en cualquier dispositivo.",
+  exploreBtn: "Explorar Películas",
+  featuredTitle: "Películas Destacadas",
+  allMoviesTitle: "Todas las Películas",
+  loadingMovies: "Cargando películas...",
+  moviesFound: count => `${count} películas encontradas`,
+  noMovies: "No hay películas disponibles aún.",
+  loadError: msg => `Error al cargar películas: ${msg}`,
+  untitled: "Sin título",
+  featuredBadge: "★ Destacada",
+  deleteBtn: "Eliminar",
+  deletingBtn: "Eliminando...",
+  confirmDelete: name => `¿Seguro que deseas eliminar ${name}?`,
+  thisVideo: "este video",
+  deletedStatus: name => `La película ${name} fue eliminada.`,
+  deleteError: msg => `Error al eliminar película: ${msg}`,
+  adminTitle: "Panel de Administrador",
+  adminLoginTitle: "Iniciar Sesión Admin",
+  emailPlaceholder: "Correo de admin",
+  passwordPlaceholder: "Contraseña",
+  loginBtn: "Iniciar Sesión",
+  loginSuccess: "Inicio de sesión exitoso",
+  loginFail: msg => `Error al iniciar sesión: ${msg}`,
+  logoutSuccess: "Sesión cerrada",
+  addMovieTitle: "Agregar Nueva Película",
+  titlePlaceholder: "Título de la película",
+  descPlaceholder: "Descripción de la película",
+  yearPlaceholder: "Año",
+  posterFileLabel: "Subir Imagen de Póster (desde el dispositivo)",
+  invalidImageType: "Selecciona un archivo de imagen válido",
+  imageTooLarge: "La imagen debe pesar 5 MB o menos",
+  imageProcessError: "No se pudo procesar la imagen seleccionada",
+  videoPlaceholder: "URL de video MP4 (https://...)",
+  featuredLabel: "Película destacada",
+  saveBtn: "Guardar Película",
+  savingBtn: "Guardando...",
+  logoutBtn: "Cerrar Sesión",
+  manageMoviesTitle: "Administrar Videos / Películas",
+  emptyAdminMovies: "No hay películas guardadas.",
+  requiredFields: "El título, imagen de póster y URL del video son obligatorios",
+  invalidHttps: "Usa una URL HTTPS válida para el video",
+  addedAlert: "¡Película agregada con éxito!",
+  addedStatus: title => `La película "${title}" fue agregada.`,
+  saveError: msg => `Error al guardar: ${msg}`,
+  footerDesc: "Plataforma de streaming de películas y videos en línea.",
+  copyright: "© 2026 CINEMA+. Todos los derechos reservados.",
+  closeBtn: "Cerrar ✕",
+  playingDefault: "Reproduciendo Video"
+ },
+ fr: {
+  pageTitle: "CINEMA+ - Streaming de Films",
+  pageDesc: "Plateforme de streaming de films et vidéos en ligne.",
+  navHome: "Accueil",
+  navMovies: "Films",
+  searchPlaceholder: "Rechercher un film...",
+  heroTitle: "Regardez Vos Films Préférés",
+  heroDesc: "Profitez d'une sélection de films et vidéos sur tous vos appareils.",
+  exploreBtn: "Découvrir les Films",
+  featuredTitle: "Films à la Une",
+  allMoviesTitle: "Tous les Films",
+  loadingMovies: "Chargement des films...",
+  moviesFound: count => `${count} films trouvés`,
+  noMovies: "Aucun film disponible pour le moment.",
+  loadError: msg => `Échec du chargement des films : ${msg}`,
+  untitled: "Sans titre",
+  featuredBadge: "★ À la une",
+  deleteBtn: "Supprimer",
+  deletingBtn: "Suppression...",
+  confirmDelete: name => `Voulez-vous vraiment supprimer ${name} ?`,
+  thisVideo: "cette vidéo",
+  deletedStatus: name => `Le film ${name} a été supprimé.`,
+  deleteError: msg => `Échec de la suppression : ${msg}`,
+  adminTitle: "Panneau Administrateur",
+  adminLoginTitle: "Connexion Admin",
+  emailPlaceholder: "Email admin",
+  passwordPlaceholder: "Mot de passe",
+  loginBtn: "Connexion",
+  loginSuccess: "Connexion réussie",
+  loginFail: msg => `Échec de connexion : ${msg}`,
+  logoutSuccess: "Déconnexion réussie",
+  addMovieTitle: "Ajouter un Film",
+  titlePlaceholder: "Titre du film",
+  descPlaceholder: "Description du film",
+  yearPlaceholder: "Année",
+  posterFileLabel: "Importer l'Affiche (depuis l'appareil)",
+  invalidImageType: "Veuillez sélectionner un fichier image valide",
+  imageTooLarge: "La taille de l'image doit être de 5 Mo maximum",
+  imageProcessError: "Impossible de traiter l'image sélectionnée",
+  videoPlaceholder: "URL vidéo MP4 (https://...)",
+  featuredLabel: "Film à la une",
+  saveBtn: "Enregistrer",
+  savingBtn: "Enregistrement...",
+  logoutBtn: "Déconnexion",
+  manageMoviesTitle: "Gérer les Vidéos / Films",
+  emptyAdminMovies: "Aucun film enregistré.",
+  requiredFields: "Le titre, l'affiche et l'URL de la vidéo sont requis",
+  invalidHttps: "Veuillez utiliser une URL HTTPS valide pour la vidéo",
+  addedAlert: "Film ajouté avec succès !",
+  addedStatus: title => `Le film « ${title} » a été ajouté.`,
+  saveError: msg => `Échec de l'enregistrement : ${msg}`,
+  footerDesc: "Plateforme de streaming de films et vidéos en ligne.",
+  copyright: "© 2026 CINEMA+. Tous droits réservés.",
+  closeBtn: "Fermer ✕",
+  playingDefault: "Lecture de la Vidéo"
+ },
+ ar: {
+  pageTitle: "CINEMA+ - بث الأفلام",
+  pageDesc: "منصة بث الأفلام والفيديو عبر الإنترنت.",
+  navHome: "الرئيسية",
+  navMovies: "الأفلام",
+  searchPlaceholder: "ابحث عن فيلم...",
+  heroTitle: "شاهد أفلامك المفضلة",
+  heroDesc: "استمتع بمجموعة مختارة من الأفلام والفيديو على مختلف الأجهزة.",
+  exploreBtn: "استكشف الأفلام",
+  featuredTitle: "أفلام مميزة",
+  allMoviesTitle: "جميع الأفلام",
+  loadingMovies: "جاري تحميل الأفلام...",
+  moviesFound: count => `تم العثور على ${count} فيلم`,
+  noMovies: "لا توجد أفلام متاحة حالياً.",
+  loadError: msg => `تعذر تحميل الأفلام: ${msg}`,
+  untitled: "بدون عنوان",
+  featuredBadge: "★ مميز",
+  deleteBtn: "حذف",
+  deletingBtn: "جاري الحذف...",
+  confirmDelete: name => `هل أنت متأكد من حذف ${name}؟`,
+  thisVideo: "هذا الفيديو",
+  deletedStatus: name => `تم حذف الفيلم ${name}.`,
+  deleteError: msg => `تعذر حذف الفيلم: ${msg}`,
+  adminTitle: "لوحة المشرف",
+  adminLoginTitle: "دخول المشرف",
+  emailPlaceholder: "بريد المشرف",
+  passwordPlaceholder: "كلمة المرور",
+  loginBtn: "دخول",
+  loginSuccess: "تم تسجيل الدخول بنجاح",
+  loginFail: msg => `فشل تسجيل الدخول: ${msg}`,
+  logoutSuccess: "تم تسجيل الخروج",
+  addMovieTitle: "إضافة فيلم جديد",
+  titlePlaceholder: "عنوان الفيلم",
+  descPlaceholder: "وصف الفيلم",
+  yearPlaceholder: "السنة",
+  posterFileLabel: "رفع صورة الملصق (من الجهاز)",
+  invalidImageType: "يرجى اختيار ملف صورة صالح",
+  imageTooLarge: "يجب أن يكون حجم الصورة 5 ميغابايت أو أقل",
+  imageProcessError: "تعذر معالجة الصورة المختارة",
+  videoPlaceholder: "رابط فيديو MP4 (https://...)",
+  featuredLabel: "فيلم مميز",
+  saveBtn: "حفظ الفيلم",
+  savingBtn: "جاري الحفظ...",
+  logoutBtn: "خروج",
+  manageMoviesTitle: "إدارة الفيديوهات / الأفلام",
+  emptyAdminMovies: "لا توجد أفلام محفوظة.",
+  requiredFields: "العنوان وصورة الملصق ورابط الفيديو مطلوبة",
+  invalidHttps: "يرجى إدخال رابط HTTPS صالح للفيديو",
+  addedAlert: "تمت إضافة الفيلم بنجاح!",
+  addedStatus: title => `تمت إضافة الفيلم "${title}".`,
+  saveError: msg => `تعذر الحفظ: ${msg}`,
+  footerDesc: "منصة بث الأفلام والفيديو عبر الإنترنت.",
+  copyright: "© 2026 CINEMA+. جميع الحقوق محفوظة.",
+  closeBtn: "إغلاق ✕",
+  playingDefault: "جاري تشغيل الفيديو"
+ }
+};
+
+const countryToLang = {
+ US: "en",
+ GB: "en",
+ CA: "en",
+ AU: "en",
+ NZ: "en",
+ SG: "en",
+ ID: "id",
+ MY: "ms",
+ BN: "ms",
+ JP: "ja",
+ KR: "ko",
+ ES: "es",
+ MX: "es",
+ AR: "es",
+ CO: "es",
+ CL: "es",
+ PE: "es",
+ FR: "fr",
+ BE: "fr",
+ CH: "fr",
+ SA: "ar",
+ AE: "ar",
+ EG: "ar",
+ QA: "ar",
+ KW: "ar",
+ MA: "ar",
+ JO: "ar"
+};
+
+let currentLang = DEFAULT_LANG;
+let movies = [];
+let selectedPosterDataUrl = "";
+let lastPopTime = 0;
+
+const $ = id => document.getElementById(id);
+const t = key => translations[currentLang]?.[key] ?? translations[DEFAULT_LANG][key] ?? key;
+
+function triggerPopAd(){
+ const now = Date.now();
+ if(now - lastPopTime < POP_COOLDOWN_MS) return;
+ lastPopTime = now;
+
+ const existing = document.querySelector(`script[src="${POP_AD_SRC}"]`);
+ if(existing) existing.remove();
+
+ const script = document.createElement("script");
+ script.setAttribute("data-cfasync", "false");
+ script.async = true;
+ script.type = "text/javascript";
+ script.src = POP_AD_SRC;
+ document.body.appendChild(script);
+}
+
+function mapLocaleToSupportedLang(localeStr = ""){
+ const clean = String(localeStr).trim();
+ if(!clean) return null;
+ const parts = clean.replace("_", "-").split("-");
+ const langCode = (parts[0] || "").toLowerCase();
+ const regionCode = (parts[1] || "").toUpperCase();
+
+ if(regionCode && countryToLang[regionCode]){
+  return countryToLang[regionCode];
+ }
+ if(translations[langCode]){
+  return langCode;
+ }
+ return null;
+}
+
+function detectLocalLanguage(){
+ const candidates = [
+  ...(Array.isArray(navigator.languages) ? navigator.languages : []),
+  navigator.language,
+  Intl.DateTimeFormat().resolvedOptions().locale
+ ];
+
+ for(const loc of candidates){
+  const mapped = mapLocaleToSupportedLang(loc);
+  if(mapped) return mapped;
+ }
+
+ const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+ if(tz.startsWith("Asia/Jakarta") || tz.startsWith("Asia/Makassar") || tz.startsWith("Asia/Jayapura")) return "id";
+ if(tz.startsWith("Asia/Kuala_Lumpur") || tz.startsWith("Asia/Kuching")) return "ms";
+ if(tz.startsWith("Asia/Tokyo")) return "ja";
+ if(tz.startsWith("Asia/Seoul")) return "ko";
+ if(tz.startsWith("Asia/Riyadh") || tz.startsWith("Asia/Dubai") || tz.startsWith("Africa/Cairo")) return "ar";
+ if(tz.startsWith("Europe/Paris")) return "fr";
+ if(tz.startsWith("Europe/Madrid") || tz.startsWith("America/Mexico_City")) return "es";
+
+ return DEFAULT_LANG;
+}
+
+async function detectCountryByIP(){
+ const controller = new AbortController();
+ const timer = setTimeout(() => controller.abort(), 1800);
+ try{
+  const res = await fetch("https://ipapi.co/json/", { signal: controller.signal });
+  if(!res.ok) return null;
+  const data = await res.json();
+  const code = String(data?.country_code || "").toUpperCase();
+  return countryToLang[code] || DEFAULT_LANG;
+ }catch{
+  return null;
+ }finally{
+  clearTimeout(timer);
+ }
+}
+
+function applyLanguage(lang){
+ currentLang = translations[lang] ? lang : DEFAULT_LANG;
+ document.documentElement.lang = currentLang;
+ document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
+ $("langSelect").value = currentLang;
+
+ $("pageTitle").textContent = t("pageTitle");
+ $("pageDesc").setAttribute("content", t("pageDesc"));
+
+ document.querySelectorAll("[data-i18n]").forEach(el => {
+  const key = el.getAttribute("data-i18n");
+  const val = t(key);
+  if(typeof val === "string") el.textContent = val;
+ });
+
+ document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+  const key = el.getAttribute("data-i18n-placeholder");
+  const val = t(key);
+  if(typeof val === "string") el.setAttribute("placeholder", val);
+ });
+
+ showMovies();
+}
+
+function escapeHTML(value=""){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function isSafePosterSrc(src=""){
+ return /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(src) ||
+  /^https:\/\//i.test(src);
+}
+
+function fileToCompressedDataUrl(file, maxWidth = 600, quality = 0.75){
+ return new Promise((resolve, reject) => {
+  if(!file || !file.type.startsWith("image/")){
+   reject(new Error(t("invalidImageType")));
+   return;
+  }
+  if(file.size > MAX_POSTER_SOURCE_BYTES){
+   reject(new Error(t("imageTooLarge")));
+   return;
+  }
+
+  const reader = new FileReader();
+  reader.onerror = () => reject(new Error(t("imageProcessError")));
+  reader.onload = () => {
+   const img = new Image();
+   img.onerror = () => reject(new Error(t("imageProcessError")));
+   img.onload = () => {
+    const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if(!ctx){
+     reject(new Error(t("imageProcessError")));
+     return;
+    }
+    ctx.drawImage(img, 0, 0, width, height);
+    resolve(canvas.toDataURL("image/jpeg", quality));
+   };
+   img.src = String(reader.result || "");
+  };
+  reader.readAsDataURL(file);
+ });
+}
+
+function resetPosterInput(){
+ selectedPosterDataUrl = "";
+ $("posterFile").value = "";
+ const preview = $("posterPreview");
+ preview.removeAttribute("src");
+ preview.style.display = "none";
+}
+
+$("posterFile").addEventListener("change", async e => {
+ const file = e.target.files?.[0];
+ if(!file){
+  resetPosterInput();
+  return;
+ }
+ try{
+  const compressed = await fileToCompressedDataUrl(file);
+  selectedPosterDataUrl = compressed;
+  const preview = $("posterPreview");
+  preview.src = compressed;
+  preview.style.display = "block";
+ }catch(err){
+  alert(err.message || t("imageProcessError"));
+  resetPosterInput();
+ }
+});
+
+function renderMovie(movie){
+ const title=escapeHTML(movie.title || t("untitled"));
+ const rawPoster = isSafePosterSrc(movie.poster || "") ? movie.poster : "";
+ const poster=escapeHTML(rawPoster);
+ const year=escapeHTML(movie.year || "");
+ return `
+ <article class="movie" data-id="${escapeHTML(movie.id)}">
+  <img src="${poster}" alt="${title}" loading="lazy"
+   onerror="this.src='https://placehold.co/300x450?text=No+Poster'">
+  <div class="movie-info">
+   <h3>${title}</h3>
+   <small>${year}</small>
+  </div>
+ </article>`;
+}
+
+function renderAdminMovies(){
+ const container = $("adminMovieList");
+ if(!movies.length){
+  container.innerHTML = `<p>${escapeHTML(t("emptyAdminMovies"))}</p>`;
+  return;
+ }
+
+ container.innerHTML = movies.map(m => `
+  <div class="admin-movie-item">
+   <div class="admin-movie-meta">
+    <strong>${escapeHTML(m.title || t("untitled"))}</strong>
+    <small>${escapeHTML(m.year || "-")} ${m.featured ? escapeHTML(" · " + t("featuredBadge")) : ""}</small>
+   </div>
+   <button class="btn-danger" data-delete-id="${escapeHTML(m.id)}">${escapeHTML(t("deleteBtn"))}</button>
+  </div>
+ `).join("");
+}
+
+function showMovies(){
+ const search=$("search").value.toLowerCase();
+
+ const filtered=movies.filter(m=>
+  (m.title||"").toLowerCase().includes(search)
+ );
+
+ $("movieList").innerHTML=filtered.map(renderMovie).join("");
+ $("featured").innerHTML=movies.filter(m=>m.featured)
+  .map(renderMovie).join("");
+
+ $("status").textContent=filtered.length
+  ? t("moviesFound")(filtered.length)
+  : t("noMovies");
+
+ renderAdminMovies();
+}
+
+async function loadMovies(){
+ try{
+  const snap=await getDocs(collection(db,"movies"));
+  movies=snap.docs.map(d=>({id:d.id,...d.data()}));
+  movies.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  showMovies();
+ }catch(error){
+  $("status").textContent=t("loadError")(error.message);
+ }
+}
+
+function openMovie(id){
+ const movie=movies.find(m=>m.id===id);
+ if(!movie)return;
+
+ const video=$("video");
+ video.pause();
+ video.src=movie.videoUrl;
+ video.load();
+
+ $("playerTitle").textContent=movie.title || t("playingDefault");
+ $("playerDescription").textContent=movie.description || "";
+ $("player").style.display="flex";
+}
+
+window.closePlayer=()=>{
+ const video=$("video");
+ video.pause();
+ video.removeAttribute("src");
+ video.load();
+ $("player").style.display="none";
+};
+
+$("player").addEventListener("click", e => {
+ if(e.target === $("player")) closePlayer();
+});
+
+document.addEventListener("keydown", e => {
+ if(e.key === "Escape" && $("player").style.display === "flex"){
+  closePlayer();
+ }
+});
+
+document.addEventListener("click", async e => {
+ const delBtn = e.target.closest("[data-delete-id]");
+ if(delBtn){
+  e.stopPropagation();
+  const id = delBtn.dataset.deleteId;
+  const targetMovie = movies.find(m => m.id === id);
+  const label = targetMovie?.title ? `"${targetMovie.title}"` : t("thisVideo");
+
+  if(!confirm(t("confirmDelete")(label))) return;
+
+  delBtn.disabled = true;
+  delBtn.textContent = t("deletingBtn");
+
+  try{
+   await deleteDoc(doc(db, "movies", id));
+   movies = movies.filter(m => m.id !== id);
+   showMovies();
+   $("adminStatus").textContent = t("deletedStatus")(label);
+  }catch(error){
+   alert(t("deleteError")(error.message));
+   delBtn.disabled = false;
+   delBtn.textContent = t("deleteBtn");
+  }
+  return;
+ }
+
+ const card=e.target.closest(".movie");
+ if(card){
+  triggerPopAd();
+  openMovie(card.dataset.id);
+ }
+});
+
+$("search").addEventListener("input",showMovies);
+
+$("langSelect").addEventListener("change", e => {
+ localStorage.setItem("cinema_lang", e.target.value);
+ applyLanguage(e.target.value);
+});
+
+window.toggleAdmin=()=>{
+ $("admin").style.display=
+  $("admin").style.display==="block"?"none":"block";
+};
+
+window.loginAdmin=async()=>{
+ try{
+  await signInWithEmailAndPassword(
+   auth,$("email").value,$("password").value
+  );
+  $("adminStatus").textContent=t("loginSuccess");
+ }catch(e){
+  $("adminStatus").textContent=t("loginFail")(e.message);
+ }
+};
+
+onAuthStateChanged(auth,user=>{
+ $("loginForm").style.display=user?"none":"block";
+ $("addForm").style.display=user?"block":"none";
+ if(user) renderAdminMovies();
+});
+
+window.logoutAdmin=async()=>{
+ await signOut(auth);
+ $("adminStatus").textContent=t("logoutSuccess");
+};
+
+window.addMovie=async()=>{
+ const title=$("title").value.trim();
+ const videoUrl=$("videoUrl").value.trim();
+ const poster=selectedPosterDataUrl;
+
+ if(!title || !videoUrl || !poster){
+  alert(t("requiredFields"));
+  return;
+ }
+
+ if(!/^https:\/\//i.test(videoUrl)){
+  alert(t("invalidHttps"));
+  return;
+ }
+
+ const saveBtn = $("saveBtn");
+ saveBtn.disabled = true;
+ saveBtn.textContent = t("savingBtn");
+
+ try{
+  await addDoc(collection(db,"movies"),{
+   title,
+   description:$("description").value.trim(),
+   year:Number($("year").value)||new Date().getFullYear(),
+   poster,
+   videoUrl,
+   featured:$("featuredCheck").checked,
+   createdAt:serverTimestamp()
+  });
+
+  alert(t("addedAlert"));
+  ["title","description","year","videoUrl"]
+   .forEach(id=>$(id).value="");
+  resetPosterInput();
+  $("featuredCheck").checked=false;
+  $("adminStatus").textContent = t("addedStatus")(title);
+  await loadMovies();
+ }catch(e){
+  alert(t("saveError")(e.message));
+ }finally{
+  saveBtn.disabled = false;
+  saveBtn.textContent = t("saveBtn");
+ }
+};
+
+async function initApp(){
+ const savedLang = localStorage.getItem("cinema_lang");
+ if(savedLang && translations[savedLang]){
+  applyLanguage(savedLang);
+ }else{
+  const localDetected = detectLocalLanguage();
+  applyLanguage(localDetected);
+
+  const ipLang = await detectCountryByIP();
+  if(!localStorage.getItem("cinema_lang") && ipLang && ipLang !== currentLang){
+   applyLanguage(ipLang);
+  }
+ }
+ await loadMovies();
+}
+
+initApp();
+</script>
+</body>
+</html>
